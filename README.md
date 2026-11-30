@@ -137,6 +137,6 @@ drops finished ones from the lists. Events: `open`, `frame`, every frame type (`
 ## Help
 
 Questions, ideas and what you built: the [developer Discord](https://datasportsapi.com/discord) (#javascript), or
-[hello@datasportsapi.com](mailto:hello@datasportsapi.com). Guide: https://datasportsapi.com/sdks/typescript/
+[info@datasportsapi.com](mailto:info@datasportsapi.com). Guide: https://datasportsapi.com/sdks/typescript/
 
 MIT licensed. © DataSportsAPI.
