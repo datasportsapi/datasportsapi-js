@@ -39,7 +39,7 @@ object, under the names the REST docs use. Every method resolves to the API's
 
 ```ts
 const { data: live } = await client.livescores.list({ sport: "football" });
-const { data: table, meta } = await client.leagues.standings(17, { season: 61627 });
+const { data: table, meta } = await client.leagues.standings(195828, { season: 200386 });
 const { data: lineups } = await client.fixtures.lineups(211521);
 ```
 
