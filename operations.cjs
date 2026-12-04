@@ -24,6 +24,8 @@ module.exports = {
     {"id":"fixtures.h2hFixtures","group":"fixtures","name":"h2hFixtures","method":"GET","path":"/v2/fixtures/{id}/h2h/fixtures","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"fixtures.bestPlayers","group":"fixtures","name":"bestPlayers","method":"GET","path":"/v2/fixtures/{id}/best-players","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"fixtures.momentum","group":"fixtures","name":"momentum","method":"GET","path":"/v2/fixtures/{id}/momentum","pathParams":["id"],"query":[],"body":false,"paged":null},
+    {"id":"fixtures.winProbability","group":"fixtures","name":"winProbability","method":"GET","path":"/v2/fixtures/{id}/win-probability","pathParams":["id"],"query":[],"body":false,"paged":null},
+    {"id":"fixtures.winProbabilitySource","group":"fixtures","name":"winProbabilitySource","method":"GET","path":"/v2/fixtures/{id}/win-probability/source","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"fixtures.shotmap","group":"fixtures","name":"shotmap","method":"GET","path":"/v2/fixtures/{id}/shotmap","pathParams":["id"],"query":["team","player"],"body":false,"paged":null},
     {"id":"fixtures.form","group":"fixtures","name":"form","method":"GET","path":"/v2/fixtures/{id}/form","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"fixtures.standings","group":"fixtures","name":"standings","method":"GET","path":"/v2/fixtures/{id}/standings","pathParams":["id"],"query":["type"],"body":false,"paged":null},
