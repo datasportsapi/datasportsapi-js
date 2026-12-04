@@ -28,7 +28,8 @@ const client = new DataSportsAPI({ apiKey: process.env.DATASPORTSAPI_API_KEY });
 // with no apiKey, the client reads DATASPORTSAPI_API_KEY
 ```
 
-Get a key (the Free plan needs no card) at <https://datasportsapi.com/signup/>.
+Get a key at <https://datasportsapi.com/signup/>: every account starts with a 3-day free
+trial (500 requests a day, no card), and the same key carries on when you pick a paid plan.
 
 ## Make a request
 
@@ -49,7 +50,7 @@ installed version.
 
 Each HTTP status has its own error class; all extend `DataSportsAPIError` and carry
 `status`, `code` (the API's error code: branch on this, not on the message), `message`,
-`retryAfter` (seconds) and, on plan limits, `upgradeUrl`.
+`retryAfter` (seconds) and, on plan limits and after the free trial, `upgradeUrl`.
 
 ```ts
 import { NotFoundError, PermissionDeniedError } from "datasportsapi";
@@ -66,6 +67,7 @@ try {
 |---|---|---|
 | 400 | `BadRequestError` | `bad_request` |
 | 401 | `AuthenticationError` | `unauthorized` |
+| 402 | `PaymentRequiredError` | `free_trial_ended`: the free trial is over (`upgradeUrl` set) |
 | 403 | `PermissionDeniedError` | `endpoint_not_in_plan`, `history_not_in_plan`, `ws_not_available`, … |
 | 404 | `NotFoundError` | `not_found`, `no_data`, `not_supported` |
 | 429 | `RateLimitError` | `rate_limited`, `quota_exceeded`, `export_limit` |
@@ -117,11 +119,12 @@ stream.close();
 
 The stream mints a single-use ticket for each connection, subscribes, and after a dropped
 socket reconnects and replays the frames it missed (or resyncs). A server restart (close
-code 1012) is met with an immediate reconnect. On the fixture channels (`livescores`,
-`sport:*`, `league:*`, `team:*`, `fixture:*`) it keeps a merged copy of every fixture and
-drops finished ones from the lists. Events: `open`, `frame`, every frame type (`delta`,
-`snapshot`, `odds`, …), `error`, `reconnect`, `close`. In Node it uses the built-in
-`WebSocket` (Node 22+); elsewhere pass `{ WebSocket }`.
+code 1012) is met with an immediate reconnect. A ticket refused for good (`401`, a `402` once
+the free trial is over, `403`, …) is emitted once as `error` and ends the stream. On the
+fixture channels (`livescores`, `sport:*`, `league:*`, `team:*`, `fixture:*`) it keeps a
+merged copy of every fixture and drops finished ones from the lists. Events: `open`,
+`frame`, every frame type (`delta`, `snapshot`, `odds`, …), `error`, `reconnect`, `close`.
+In Node it uses the built-in `WebSocket` (Node 22+); elsewhere pass `{ WebSocket }`.
 
 ## Security
 

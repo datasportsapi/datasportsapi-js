@@ -7,7 +7,7 @@
 
 const { operations: OPERATIONS, ticketPath: TICKET_PATH } = require("./operations.cjs");
 
-const VERSION = "0.2.8";
+const VERSION = "0.2.9";
 const DEFAULT_BASE_URL = "https://api.datasportsapi.com";
 const KEY_ENV = "DATASPORTSAPI_API_KEY";
 const BASE_ENV = "DATASPORTSAPI_BASE_URL";
@@ -32,6 +32,7 @@ class DataSportsAPIError extends Error {
 }
 class BadRequestError extends DataSportsAPIError {}
 class AuthenticationError extends DataSportsAPIError {}
+class PaymentRequiredError extends DataSportsAPIError {}
 class PermissionDeniedError extends DataSportsAPIError {}
 class NotFoundError extends DataSportsAPIError {}
 class RateLimitError extends DataSportsAPIError {}
@@ -41,12 +42,16 @@ class APIConnectionError extends DataSportsAPIError {}
 const BY_STATUS = {
   400: BadRequestError,
   401: AuthenticationError,
+  402: PaymentRequiredError,
   403: PermissionDeniedError,
   404: NotFoundError,
   429: RateLimitError,
   500: InternalServerError,
   503: ServiceUnavailableError,
 };
+
+/** Ticket answers no retry can change: the stream ends with the error instead of reconnecting. */
+const FATAL_TICKET = new Set([400, 401, 402, 403, 404]);
 
 class StreamError extends Error {
   constructor(code, message, channel, fatal) {
@@ -439,7 +444,7 @@ class Stream {
       t = await this.#client[ticket]();
     } catch (e) {
       if (this.#closed) return;
-      if (e instanceof StreamError || (e instanceof DataSportsAPIError && (e.status === 401 || e.status === 403 || e.status === 404 || e.status === 400))) return this.#fatal(e);
+      if (e instanceof StreamError || (e instanceof DataSportsAPIError && FATAL_TICKET.has(e.status))) return this.#fatal(e);
       return this.#reconnect(0, e && e.message ? e.message : "ticket request failed", this.#backoffDelay());
     }
     if (this.#closed) return;
@@ -604,6 +609,7 @@ module.exports = {
   DataSportsAPIError,
   BadRequestError,
   AuthenticationError,
+  PaymentRequiredError,
   PermissionDeniedError,
   NotFoundError,
   RateLimitError,

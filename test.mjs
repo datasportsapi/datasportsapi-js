@@ -14,6 +14,7 @@ import {
   DataSportsAPIError,
   InternalServerError,
   NotFoundError,
+  PaymentRequiredError,
   PermissionDeniedError,
   RateLimitError,
   ServiceUnavailableError,
@@ -126,7 +127,7 @@ const until = async (cond, ms = 3000) => {
 /* ------------------------------------------------------------------ client */
 
 test("exports and version", () => {
-  assert.equal(VERSION, "0.2.8");
+  assert.equal(VERSION, "0.2.9");
   assert.equal(cjs.DataSportsAPI, DataSportsAPI);
   assert.equal(cjs.default, DataSportsAPI);
 });
@@ -215,6 +216,7 @@ test("one error class per status, with code, message, Retry-After and upgradeUrl
   const cases = [
     [400, BadRequestError, "bad_request"],
     [401, AuthenticationError, "unauthorized"],
+    [402, PaymentRequiredError, "free_trial_ended"],
     [403, PermissionDeniedError, "endpoint_not_in_plan"],
     [404, NotFoundError, "not_found"],
     [429, RateLimitError, "quota_exceeded"],
@@ -285,6 +287,22 @@ test("retries: 429 rate_limited and 503 after Retry-After; never quota_exceeded"
     assert.equal(q, 1, "quota_exceeded is not retried");
   } finally {
     await quota.close();
+  }
+
+  let p = 0;
+  const trial = await serve(() => {
+    p++;
+    return { status: 402, json: { error: { code: "free_trial_ended", message: "Your free trial ended", upgradeUrl: "https://datasportsapi.com/pricing/" } }, headers: { "retry-after": "0" } };
+  });
+  try {
+    const err = await new DataSportsAPI({ apiKey: KEY, baseUrl: trial.base, maxRetries: 5 }).sports.list().catch((e) => e);
+    assert.ok(err instanceof PaymentRequiredError);
+    assert.equal(err.name, "PaymentRequiredError");
+    assert.equal(err.code, "free_trial_ended");
+    assert.equal(err.upgradeUrl, "https://datasportsapi.com/pricing/");
+    assert.equal(p, 1, "402 is not retried");
+  } finally {
+    await trial.close();
   }
 
   let m = 0;
@@ -386,14 +404,19 @@ test("pages: by page number, by cursor, capped by maxPages", async () => {
 
 /* ------------------------------------------------------------------ stream */
 
-/** A local API with ticket minting and a WebSocket endpoint; `script(conn, n)` drives connection n. */
+/**
+ * A local API with ticket minting and a WebSocket endpoint; `script(conn, n)` drives connection n.
+ * `ticketStatus` is the status of every ticket answer, or a function of the ticket's number.
+ */
 async function streamServer(script, ticketStatus = 200) {
   let tickets = 0;
   const conns = [];
   const s = await serve((req) => {
     if (req.url === "/v2/stream/ticket" && req.method === "POST") {
       tickets++;
-      if (ticketStatus !== 200) return { status: ticketStatus, json: { error: { code: "ws_not_available", message: "Business and up" } } };
+      const status = typeof ticketStatus === "function" ? ticketStatus(tickets) : ticketStatus;
+      if (status === 402) return { status, json: { error: { code: "free_trial_ended", message: "Your free trial ended", upgradeUrl: "https://datasportsapi.com/pricing/" } } };
+      if (status !== 200) return { status, json: { error: { code: "ws_not_available", message: "Business and up" } } };
       return { json: { data: { ticket: `t${tickets}`, url: `ws://127.0.0.1:${s.server.address().port}/?ticket=t${tickets}`, expiresInSeconds: 30 } } };
     }
     return { status: 404, json: { error: { code: "not_found", message: "?" } } };
@@ -528,6 +551,50 @@ test("stream: 1008 ends it with one fatal error; so does a refused ticket", asyn
     await until(() => errs.length === 1);
     assert.ok(errs[0] instanceof PermissionDeniedError);
     assert.equal(errs[0].code, "ws_not_available");
+  } finally {
+    s2.close();
+    await refused.close();
+  }
+});
+
+test("stream: a 402 ticket after the free trial ends it, with no retry", async () => {
+  // The first connection runs, then drops (1006); the ticket for the reconnect answers 402.
+  const s = await streamServer(
+    (conn) => {
+      conn.send(welcome);
+      setTimeout(() => conn.close(1011, "internal error"), 20);
+    },
+    (n) => (n === 1 ? 200 : 402),
+  );
+  const stream = new DataSportsAPI({ apiKey: KEY, baseUrl: s.base, maxRetries: 3 }).stream(["livescores"]);
+  const errors = [];
+  let closed = 0;
+  stream.on("error", (e) => errors.push(e));
+  stream.on("close", () => closed++);
+  try {
+    await until(() => closed === 1, 5000);
+    assert.equal(errors.length, 1, "one error");
+    assert.ok(errors[0] instanceof PaymentRequiredError);
+    assert.equal(errors[0].code, "free_trial_ended");
+    assert.equal(errors[0].upgradeUrl, "https://datasportsapi.com/pricing/");
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(s.tickets(), 2, "no further ticket after the 402");
+    assert.equal(s.conns.length, 1);
+  } finally {
+    stream.close();
+    await s.close();
+  }
+
+  // A 402 on the very first ticket ends it too.
+  const refused = await streamServer(() => {}, 402);
+  const s2 = new DataSportsAPI({ apiKey: KEY, baseUrl: refused.base }).stream(["livescores"]);
+  const errs = [];
+  s2.on("error", (e) => errs.push(e));
+  try {
+    await until(() => errs.length === 1);
+    assert.ok(errs[0] instanceof PaymentRequiredError);
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(refused.tickets(), 1, "the 402 ticket is not retried");
   } finally {
     s2.close();
     await refused.close();

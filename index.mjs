@@ -6,6 +6,7 @@ export const {
   DataSportsAPIError,
   BadRequestError,
   AuthenticationError,
+  PaymentRequiredError,
   PermissionDeniedError,
   NotFoundError,
   RateLimitError,
