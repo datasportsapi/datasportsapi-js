@@ -12,6 +12,7 @@ module.exports = {
     {"id":"fixtures.counts","group":"fixtures","name":"counts","method":"GET","path":"/v2/fixtures/counts","pathParams":[],"query":["date","sport","tz"],"body":false,"paged":null},
     {"id":"fixtures.summary","group":"fixtures","name":"summary","method":"GET","path":"/v2/fixtures/summary","pathParams":[],"query":["date","sport","league","category","country","page","cursor","tz"],"body":false,"paged":{"cursor":true}},
     {"id":"fixtures.trending","group":"fixtures","name":"trending","method":"GET","path":"/v2/fixtures/trending","pathParams":[],"query":["country","sport"],"body":false,"paged":null},
+    {"id":"fixtures.changed","group":"fixtures","name":"changed","method":"GET","path":"/v2/fixtures/changed","pathParams":[],"query":["since","sport","cursor","limit"],"body":false,"paged":null},
     {"id":"fixtures.mainEvents","group":"fixtures","name":"mainEvents","method":"GET","path":"/v2/fixtures/main-events","pathParams":[],"query":["date","sport","tz"],"body":false,"paged":null},
     {"id":"fixtures.get","group":"fixtures","name":"get","method":"GET","path":"/v2/fixtures/{id}","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"fixtures.lineups","group":"fixtures","name":"lineups","method":"GET","path":"/v2/fixtures/{id}/lineups","pathParams":["id"],"query":[],"body":false,"paged":null},
