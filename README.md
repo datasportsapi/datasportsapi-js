@@ -29,7 +29,7 @@ const client = new DataSportsAPI({ apiKey: process.env.DATASPORTSAPI_API_KEY });
 ```
 
 Get a key at <https://datasportsapi.com/signup/>: every account starts with a 3-day free
-trial (500 requests a day, no card), and the same key carries on when you pick a paid plan.
+trial (100 requests in total, no card), and the same key carries on when you pick a paid plan.
 
 ## Make a request
 
