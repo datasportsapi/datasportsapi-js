@@ -85,6 +85,7 @@ module.exports = {
     {"id":"players.fixtures","group":"players","name":"fixtures","method":"GET","path":"/v2/players/{id}/fixtures","pathParams":["id"],"query":["page"],"body":false,"paged":{"cursor":false}},
     {"id":"players.statistics","group":"players","name":"statistics","method":"GET","path":"/v2/players/{id}/statistics","pathParams":["id"],"query":["league","season","type"],"body":false,"paged":null},
     {"id":"players.shotChart","group":"players","name":"shotChart","method":"GET","path":"/v2/players/{id}/shot-chart","pathParams":["id"],"query":["league","season","type"],"body":false,"paged":null},
+    {"id":"players.pitches","group":"players","name":"pitches","method":"GET","path":"/v2/players/{id}/pitches","pathParams":["id"],"query":["league","season","role","type"],"body":false,"paged":null},
     {"id":"leagues.shootingZones","group":"leagues","name":"shootingZones","method":"GET","path":"/v2/leagues/{id}/shooting-zones","pathParams":["id"],"query":["season","type","per"],"body":false,"paged":null},
     {"id":"players.statisticsRankings","group":"players","name":"statisticsRankings","method":"GET","path":"/v2/players/{id}/statistics/rankings","pathParams":["id"],"query":["league","season","type"],"body":false,"paged":null},
     {"id":"players.penalties","group":"players","name":"penalties","method":"GET","path":"/v2/players/{id}/penalties","pathParams":["id"],"query":["league","season"],"body":false,"paged":null},
