@@ -168,6 +168,8 @@ module.exports = {
     {"id":"odds.list","group":"odds","name":"list","method":"GET","path":"/v2/odds","pathParams":[],"query":["sport","date","tz"],"body":false,"paged":null},
     {"id":"tracking.get","group":"tracking","name":"get","method":"GET","path":"/v2/fixtures/{id}/tracking","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"tracking.ball","group":"tracking","name":"ball","method":"GET","path":"/v2/fixtures/{id}/tracking/ball","pathParams":["id"],"query":["since","limit"],"body":false,"paged":null},
+    {"id":"tracking.spots","group":"tracking","name":"spots","method":"GET","path":"/v2/fixtures/{id}/tracking/spots","pathParams":["id"],"query":["since","limit"],"body":false,"paged":null},
+    {"id":"tracking.rally","group":"tracking","name":"rally","method":"GET","path":"/v2/fixtures/{id}/tracking/rally","pathParams":["id"],"query":["since","limit"],"body":false,"paged":null},
     {"id":"tracking.events","group":"tracking","name":"events","method":"GET","path":"/v2/fixtures/{id}/tracking/events","pathParams":["id"],"query":["type","since","page"],"body":false,"paged":{"cursor":false}},
     {"id":"tracking.timeline","group":"tracking","name":"timeline","method":"GET","path":"/v2/fixtures/{id}/tracking/timeline","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"exports.create","group":"exports","name":"create","method":"POST","path":"/v2/exports","pathParams":[],"query":[],"body":true,"paged":null},
