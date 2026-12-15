@@ -148,6 +148,7 @@ module.exports = {
     {"id":"series.seasons","group":"series","name":"seasons","method":"GET","path":"/v2/series/{id}/seasons","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"series.races","group":"series","name":"races","method":"GET","path":"/v2/series/{id}/races","pathParams":["id"],"query":["season"],"body":false,"paged":null},
     {"id":"series.standings","group":"series","name":"standings","method":"GET","path":"/v2/series/{id}/standings","pathParams":["id"],"query":["season","type"],"body":false,"paged":null},
+    {"id":"series.odds","group":"series","name":"odds","method":"GET","path":"/v2/series/{id}/odds","pathParams":["id"],"query":["season","team"],"body":false,"paged":null},
     {"id":"series.raceStandings","group":"series","name":"raceStandings","method":"GET","path":"/v2/series/{id}/standings/races","pathParams":["id"],"query":["season","type"],"body":false,"paged":null},
     {"id":"referees.get","group":"referees","name":"get","method":"GET","path":"/v2/referees/{id}","pathParams":["id"],"query":[],"body":false,"paged":null},
     {"id":"referees.fixtures","group":"referees","name":"fixtures","method":"GET","path":"/v2/referees/{id}/fixtures","pathParams":["id"],"query":["type","page"],"body":false,"paged":{"cursor":false}},

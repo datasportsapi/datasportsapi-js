@@ -2,7 +2,7 @@
 
 The official TypeScript and JavaScript client for [DataSportsAPI](https://datasportsapi.com),
 a real-time sports data API: live scores, fixtures, lineups, statistics, standings, odds
-and more for 25 sports, over REST and a WebSocket stream.
+and more for 26 sports, over REST and a WebSocket stream.
 
 - A typed method for every endpoint, named after its URL (`client.leagues.standings(…)`).
 - Typed answers: every object of the API has a type your editor completes.

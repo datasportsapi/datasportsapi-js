@@ -7,7 +7,7 @@
 
 const { operations: OPERATIONS, ticketPath: TICKET_PATH } = require("./operations.cjs");
 
-const VERSION = "0.2.18";
+const VERSION = "0.2.19";
 const DEFAULT_BASE_URL = "https://api.datasportsapi.com";
 const KEY_ENV = "DATASPORTSAPI_API_KEY";
 const BASE_ENV = "DATASPORTSAPI_BASE_URL";
@@ -587,6 +587,13 @@ class Stream {
         } else if (s && s.one && s.one.id === frame.id) {
           deepMerge(s.one, frame.changes);
         }
+        break;
+      }
+      case "removed": {
+        this.#seq(frame);
+        const s = this.#state.get(ch);
+        if (s instanceof Map) s.delete(frame.id);
+        else if (s && s.one && s.one.id === frame.id) s.one = null;
         break;
       }
       case "unsubscribed":
