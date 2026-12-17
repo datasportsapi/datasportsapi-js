@@ -139,7 +139,7 @@ In Node it uses the built-in `WebSocket` (Node 22+); elsewhere pass `{ WebSocket
 
 ## Help
 
-Questions, ideas and what you built: the [developer Discord](https://datasportsapi.com/discord) (#javascript), or
+Questions, ideas and what you built:
 [info@datasportsapi.com](mailto:info@datasportsapi.com). Guide: https://datasportsapi.com/sdks/typescript/
 
 MIT licensed. © DataSportsAPI.
