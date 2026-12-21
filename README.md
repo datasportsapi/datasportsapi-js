@@ -1,8 +1,12 @@
 # datasportsapi
 
+[![npm](https://img.shields.io/npm/v/datasportsapi)](https://www.npmjs.com/package/datasportsapi) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/datasportsapi/datasportsapi-js/blob/main/LICENSE) [![Sports API](https://img.shields.io/badge/sports%20API-26%20sports-d4ff3a)](https://datasportsapi.com/?ref=github)
+
 The official TypeScript and JavaScript client for [DataSportsAPI](https://datasportsapi.com),
 a real-time sports data API: live scores, fixtures, lineups, statistics, standings, odds
 and more for 26 sports, over REST and a WebSocket stream.
+
+Runnable examples for every language: [datasportsapi/sports-api](https://github.com/datasportsapi/sports-api).
 
 - A typed method for every endpoint, named after its URL (`client.leagues.standings(…)`).
 - Typed answers: every object of the API has a type your editor completes.
