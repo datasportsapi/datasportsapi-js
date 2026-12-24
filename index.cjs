@@ -7,7 +7,7 @@
 
 const { operations: OPERATIONS, ticketPath: TICKET_PATH } = require("./operations.cjs");
 
-const VERSION = "0.2.29";
+const VERSION = "0.2.30";
 const DEFAULT_BASE_URL = "https://api.datasportsapi.com";
 const KEY_ENV = "DATASPORTSAPI_API_KEY";
 const BASE_ENV = "DATASPORTSAPI_BASE_URL";
@@ -318,6 +318,8 @@ class Stream {
   #options;
   #channels = new Set();
   #lastSeq = new Map();
+  // Channels with a gap whose new state has not come yet: their last seq stays the one before the gap.
+  #resyncing = new Set();
   #state = new Map(); // list channel → Map(id → fixture); fixture channel → { one: fixture | null }
   #listeners = new Map();
   #ws = null;
@@ -385,6 +387,7 @@ class Stream {
   unsubscribe(channel) {
     if (!this.#channels.delete(channel)) return;
     this.#lastSeq.delete(channel);
+    this.#resyncing.delete(channel);
     this.#state.delete(channel);
     if (this.#welcomed) this.#send({ type: "unsubscribe", channel });
   }
@@ -533,8 +536,21 @@ class Stream {
   #seq(frame) {
     if (typeof frame.seq !== "number" || typeof frame.channel !== "string") return;
     const last = this.#lastSeq.get(frame.channel);
-    if (last !== undefined && frame.seq > last + 1) this.#send({ type: "resync", channel: frame.channel });
+    if (last !== undefined && frame.seq > last + 1) {
+      // One resync per gap. Should the socket drop before the state arrives, the reconnect asks for the frames since `last`.
+      if (!this.#resyncing.has(frame.channel)) {
+        this.#resyncing.add(frame.channel);
+        this.#send({ type: "resync", channel: frame.channel });
+      }
+    } else if (last === undefined || frame.seq > last) {
+      this.#lastSeq.set(frame.channel, frame.seq);
+    }
+  }
+
+  #fullState(frame) {
+    if (typeof frame.seq !== "number" || typeof frame.channel !== "string") return;
     this.#lastSeq.set(frame.channel, frame.seq);
+    this.#resyncing.delete(frame.channel);
   }
 
   #handle(frame) {
@@ -544,6 +560,7 @@ class Stream {
         this.#welcomed = true;
         this.#replay = frame.replay === true;
         this.#backoff = 1000;
+        this.#resyncing.clear();
         this.#startHeartbeat(Number.isFinite(frame.heartbeatMs) && frame.heartbeatMs > 0 ? frame.heartbeatMs : 30_000);
         for (const c of this.#channels) {
           const sub = { type: "subscribe", channel: c };
@@ -554,7 +571,7 @@ class Stream {
         break;
       }
       case "snapshot": {
-        if (typeof frame.seq === "number" && typeof ch === "string") this.#lastSeq.set(ch, frame.seq);
+        this.#fullState(frame);
         if (!this.#channels.has(ch)) break;
         if (LIST_CHANNEL.test(ch)) {
           const m = new Map();
@@ -566,7 +583,7 @@ class Stream {
         break;
       }
       case "subscribed":
-        if (typeof frame.seq === "number" && typeof ch === "string") this.#lastSeq.set(ch, frame.seq);
+        this.#fullState(frame);
         break;
       case "fixture": {
         this.#seq(frame);
@@ -600,6 +617,7 @@ class Stream {
       case "pong":
         break;
       case "error":
+        if (frame.code === "snapshot_failed") this.#resyncing.delete(ch); // the next frame asks again
         this.#emit("error", new StreamError(String(frame.code ?? "error"), String(frame.message ?? "stream error"), ch, false));
         this.#emit("frame", frame);
         return;

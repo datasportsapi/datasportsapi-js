@@ -127,7 +127,7 @@ const until = async (cond, ms = 3000) => {
 /* ------------------------------------------------------------------ client */
 
 test("exports and version", () => {
-  assert.equal(VERSION, "0.2.29");
+  assert.equal(VERSION, "0.2.30");
   assert.equal(cjs.DataSportsAPI, DataSportsAPI);
   assert.equal(cjs.default, DataSportsAPI);
 });
@@ -485,6 +485,41 @@ test("stream: ticket, subscribe, snapshot, merged deltas, gap → resync", async
     stream.unsubscribe("fixture:7");
     assert.deepEqual(stream.fixtures("fixture:7"), []);
     await until(() => conn.received.some((f) => f.type === "unsubscribe"));
+  } finally {
+    stream.close();
+    await s.close();
+  }
+});
+
+test("stream: a socket lost between a gap and the new state asks for the missed frames", async () => {
+  const delta = (seq, current) => ({ type: "delta", channel: "livescores", seq, ts: seq, id: 1, sport: "football", changes: { homeScore: { current } } });
+  const s = await streamServer((conn, n) => {
+    conn.onFrame = (f) => {
+      if (f.type === "resync") setTimeout(() => conn.close(1012, "server restarting; reconnect"), 20);
+      if (f.type !== "subscribe") return;
+      if (n === 1) {
+        conn.send({ type: "snapshot", channel: "livescores", seq: 40, ts: 1, data: [fx(1)] });
+        conn.send(delta(42, 2));
+        conn.send(delta(43, 3));
+      } else {
+        for (const seq of [41, 42, 43]) conn.send(delta(seq, seq - 40));
+        conn.send({ type: "subscribed", channel: "livescores", seq: 43, ts: 9, replayed: 3 });
+      }
+    };
+    conn.send(welcome);
+  });
+  const c = new DataSportsAPI({ apiKey: KEY, baseUrl: s.base });
+  const stream = c.stream(["livescores"]);
+  const seqs = [];
+  let replayed = false;
+  stream.on("delta", (d) => seqs.push(d.seq));
+  stream.on("subscribed", () => (replayed = true));
+  try {
+    await until(() => replayed);
+    assert.equal(s.conns[0].received.filter((f) => f.type === "resync").length, 1, "one resync per gap");
+    assert.deepEqual(s.conns[1].received.find((f) => f.type === "subscribe"), { type: "subscribe", channel: "livescores", lastSeq: 40 });
+    assert.deepEqual(seqs, [42, 43, 41, 42, 43]);
+    assert.equal(stream.fixtures("livescores")[0].homeScore.current, 3);
   } finally {
     stream.close();
     await s.close();

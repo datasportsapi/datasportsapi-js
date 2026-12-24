@@ -43,8 +43,12 @@ object, under the names the REST docs use. Every method resolves to the API's
 
 ```ts
 const { data: live } = await client.livescores.list({ sport: "football" });
-const { data: table, meta } = await client.leagues.standings(195828, { season: 200386 });
-const { data: lineups } = await client.fixtures.lineups(211521);
+
+// Premier League (195828): newest season, its table, line-ups of its latest match
+const [season] = (await client.leagues.seasons(195828)).data;
+const { data: table } = await client.leagues.standings(195828, { season: season.id });
+const { data: played } = await client.leagues.fixtures(195828, { season: season.id, type: "recent" });
+const { data: lineups } = await client.fixtures.lineups(played[0].id);
 ```
 
 `client.get("/v2/…", query)` reaches any path directly, for an endpoint newer than your
@@ -60,7 +64,7 @@ Each HTTP status has its own error class; all extend `DataSportsAPIError` and ca
 import { NotFoundError, PermissionDeniedError } from "datasportsapi";
 
 try {
-  await client.fixtures.momentum(211521);
+  await client.fixtures.get(999_999_999);
 } catch (e) {
   if (e instanceof PermissionDeniedError) console.error(e.code); // endpoint_not_in_plan, …
   if (e instanceof NotFoundError) console.error(e.code); // not_found | no_data | not_supported
@@ -102,7 +106,7 @@ A paged endpoint has an iterator named after its method with a `Pages` suffix. I
 one envelope per page and stops when the list ends, or after `maxPages`.
 
 ```ts
-for await (const page of client.teams.fixturesPages(42, { type: "recent" }, { maxPages: 5 })) {
+for await (const page of client.teams.fixturesPages(3758, { type: "recent" }, { maxPages: 5 })) {
   console.log(page.meta?.page, page.data.length);
 }
 ```
@@ -110,15 +114,16 @@ for await (const page of client.teams.fixturesPages(42, { type: "recent" }, { ma
 ## Live stream (Business and up)
 
 ```ts
-const stream = client.stream(["livescores", "fixture:211521"]);
+const stream = client.stream(["livescores", "sport:tennis"]);
 
-stream.on("delta", (frame) => console.log(frame.id, frame.changes));
+stream.on("delta", (frame) => {
+  console.log(frame.id, frame.changes);
+  // the stream's own copy of every fixture, deltas applied
+  console.log(stream.fixtures("livescores").length, "live");
+});
 stream.on("error", (err) => console.error(err));
 
-// the stream's own copy of every fixture, deltas applied
-console.log(stream.fixtures("livescores").length, "live");
-
-stream.close();
+// when you are done: stream.close()
 ```
 
 The stream mints a single-use ticket for each connection, subscribes, and after a dropped

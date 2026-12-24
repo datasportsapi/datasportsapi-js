@@ -9,13 +9,15 @@ declare const baseUrl: string;
 async function main() {
   const client = new DataSportsAPI({ apiKey: process.env.DATASPORTSAPI_API_KEY });
   const { data: live } = await client.livescores.list({ sport: "football" });
-  const { data: table, meta } = await client.leagues.standings(17, { season: 61627 });
-  const { data: lineups } = await client.fixtures.lineups(211521);
+  const [season] = (await client.leagues.seasons(195828)).data;
+  const { data: table, meta } = await client.leagues.standings(195828, { season: season.id });
+  const { data: played } = await client.leagues.fixtures(195828, { season: season.id, type: "recent" });
+  const { data: lineups } = await client.fixtures.lineups(played[0].id);
   const first: Fixture | undefined = live[0];
   console.log(first?.home?.name, table, meta, lineups);
 
   try {
-    await client.fixtures.momentum(211521);
+    await client.fixtures.get(999_999_999);
   } catch (e) {
     if (e instanceof PermissionDeniedError) console.error(e.code);
     if (e instanceof NotFoundError) console.error(e.code);
@@ -23,11 +25,11 @@ async function main() {
 
   new DataSportsAPI({ apiKey, baseUrl, timeout: 30_000, maxRetries: 2 });
 
-  for await (const page of client.teams.fixturesPages(42, { type: "recent" }, { maxPages: 5 })) {
+  for await (const page of client.teams.fixturesPages(3758, { type: "recent" }, { maxPages: 5 })) {
     console.log(page.meta?.page, page.data.length);
   }
 
-  const stream = client.stream(["livescores", "fixture:211521"]);
+  const stream = client.stream(["livescores", "sport:tennis"]);
   stream.on("delta", (frame) => console.log(frame.id, frame.changes));
   stream.on("error", (err) => console.error(err));
   console.log(stream.fixtures("livescores").length, "live");
