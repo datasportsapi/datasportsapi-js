@@ -6,6 +6,7 @@ module.exports = {
   operations: [
     {"id":"sports.list","group":"sports","name":"list","method":"GET","path":"/v2/sports","pathParams":[],"query":[],"body":false,"paged":null},
     {"id":"sports.coverage","group":"sports","name":"coverage","method":"GET","path":"/v2/coverage","pathParams":[],"query":[],"body":false,"paged":null},
+    {"id":"key.get","group":"key","name":"get","method":"GET","path":"/v2/key","pathParams":[],"query":[],"body":false,"paged":null},
     {"id":"livescores.list","group":"livescores","name":"list","method":"GET","path":"/v2/livescores","pathParams":[],"query":["sport","finished"],"body":false,"paged":null},
     {"id":"livescores.wire","group":"livescores","name":"wire","method":"GET","path":"/v2/livescores/wire","pathParams":[],"query":["sport","since","before","limit"],"body":false,"paged":null},
     {"id":"fixtures.list","group":"fixtures","name":"list","method":"GET","path":"/v2/fixtures","pathParams":[],"query":["date","sport","league","category","country","page","cursor","tz"],"body":false,"paged":{"cursor":true}},
